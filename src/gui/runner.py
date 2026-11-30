@@ -3,7 +3,7 @@
 
 import os
 from pathlib import Path
-import select
+import pwd
 import signal
 import subprocess
 import threading
@@ -76,7 +76,10 @@ class CommandRunner:
             if has_pkexec:
                 display = os.environ.get("DISPLAY", ":0")
                 xauth = os.environ.get("XAUTHORITY", str(Path.home() / ".Xauthority"))
-                current_user = os.environ.get("USER", os.environ.get("LOGNAME", "kal"))
+                try:
+                    current_user = os.environ.get("USER") or pwd.getpwuid(os.getuid()).pw_name
+                except Exception:
+                    current_user = os.environ.get("LOGNAME", "root")
                 current_home = str(Path.home())
                 final_cmd = [
                     "pkexec",

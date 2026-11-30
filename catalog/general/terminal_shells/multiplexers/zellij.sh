@@ -13,6 +13,11 @@ install_zellij() {
     fi
     confirm_install "Zellij" "zellij" || return
 
+    if [ "${DRY_RUN:-false}" = true ]; then
+        echo -e "${YELLOW}[DRY-RUN]${NC} Install Zellij (native package, GitHub release binary, or cargo build)"
+        return 0
+    fi
+
     # 1. Native repository check (Arch, Fedora, etc.)
     if pkg_is_available "zellij"; then
         log_message "INFO" "Installing Zellij via $DISTRO package manager..."
@@ -64,9 +69,10 @@ install_zellij() {
                 if [ -w "/usr/local/bin" ]; then
                     mv "$tmp_dir/zellij" /usr/local/bin/zellij
                     prebuilt_ok=true
-                elif command -v sudo &>/dev/null; then
+                elif [ "${USER_MODE:-false}" != true ] && sudo -n true 2>/dev/null; then
                     sudo mv "$tmp_dir/zellij" /usr/local/bin/zellij && prebuilt_ok=true
-                elif [ -d "$HOME/.local/bin" ] || mkdir -p "$HOME/.local/bin"; then
+                else
+                    mkdir -p "$HOME/.local/bin"
                     mv "$tmp_dir/zellij" "$HOME/.local/bin/zellij"
                     prebuilt_ok=true
                 fi
@@ -112,7 +118,7 @@ install_zellij() {
             if [ -f "$HOME/.cargo/bin/zellij" ]; then
                 if [ -w "/usr/local/bin" ]; then
                     ln -sf "$HOME/.cargo/bin/zellij" /usr/local/bin/zellij 2>/dev/null || true
-                elif command -v sudo &>/dev/null; then
+                elif [ "${USER_MODE:-false}" != true ] && sudo -n true 2>/dev/null; then
                     sudo ln -sf "$HOME/.cargo/bin/zellij" /usr/local/bin/zellij 2>/dev/null || true
                 fi
             fi

@@ -5,6 +5,100 @@
 
 _explain_tool() {
     local tool_name="$1"
+    local tool_key
+    tool_key=$(echo "$tool_name" | tr '[:upper:]' '[:lower:]')
+    case "$tool_key" in
+        brave) tool_name="Brave" ;;
+        chrome|google-chrome|"google chrome") tool_name="Google Chrome" ;;
+        firefox) tool_name="Firefox" ;;
+        vivaldi) tool_name="Vivaldi" ;;
+        chromium) tool_name="Chromium" ;;
+        firefox_dev|firefox-dev|"firefox developer edition") tool_name="Firefox Developer Edition" ;;
+        ungoogled_chromium|ungoogled-chromium|"ungoogled chromium") tool_name="Ungoogled Chromium" ;;
+        librewolf) tool_name="LibreWolf" ;;
+        obsidian) tool_name="Obsidian" ;;
+        telegram) tool_name="Telegram" ;;
+        proton_pass|proton-pass|"proton pass") tool_name="Proton Pass" ;;
+        proton_vpn|proton-vpn|"proton vpn") tool_name="Proton VPN" ;;
+        wps|"wps office") tool_name="WPS Office" ;;
+        obs_studio|obs-studio|obs|"obs studio") tool_name="OBS Studio" ;;
+        ffmpeg) tool_name="ffmpeg" ;;
+        yt_dlp|yt-dlp) tool_name="yt-dlp" ;;
+        redshift) tool_name="Redshift" ;;
+        vscode|code|"vs code") tool_name="VS Code" ;;
+        sublime|subl|"sublime text") tool_name="Sublime Text" ;;
+        jetbrains_toolbox|jetbrains-toolbox|"jetbrains toolbox") tool_name="JetBrains Toolbox" ;;
+        kitty) tool_name="Kitty" ;;
+        alacritty) tool_name="Alacritty" ;;
+        tilix) tool_name="Tilix" ;;
+        gnome_terminal|gnome-terminal|"gnome terminal") tool_name="GNOME Terminal" ;;
+        zsh) tool_name="Zsh" ;;
+        fish) tool_name="Fish" ;;
+        dash) tool_name="Dash" ;;
+        ksh) tool_name="Ksh" ;;
+        tcsh) tool_name="Tcsh" ;;
+        nushell|nu) tool_name="Nushell" ;;
+        elvish) tool_name="Elvish" ;;
+        xonsh) tool_name="Xonsh" ;;
+        opencode) tool_name="OpenCode" ;;
+        zcode) tool_name="ZCode" ;;
+        antigravity|agy|"antigravity cli") tool_name="Antigravity CLI" ;;
+        kiro) tool_name="Kiro" ;;
+        tmux) tool_name="tmux" ;;
+        neovim|nvim) tool_name="Neovim" ;;
+        docker) tool_name="Docker" ;;
+        jq) tool_name="jq" ;;
+        ripgrep|rg) tool_name="ripgrep" ;;
+        fzf) tool_name="fzf" ;;
+        bat) tool_name="bat" ;;
+        fd|fd-find) tool_name="fd" ;;
+        btop) tool_name="btop" ;;
+        lazygit) tool_name="lazygit" ;;
+        zoxide) tool_name="zoxide" ;;
+        delta|git-delta) tool_name="delta" ;;
+        tldr) tool_name="tldr" ;;
+        httpie) tool_name="httpie" ;;
+        glances) tool_name="glances" ;;
+        thefuck) tool_name="thefuck" ;;
+        eza) tool_name="eza" ;;
+        dust) tool_name="dust" ;;
+        flameshot) tool_name="Flameshot" ;;
+        keepassxc) tool_name="KeePassXC" ;;
+        mpv) tool_name="mpv" ;;
+        syncthing) tool_name="Syncthing" ;;
+        vlc) tool_name="VLC" ;;
+        scrcpy) tool_name="scrcpy" ;;
+        zellij) tool_name="Zellij" ;;
+        python|python3) tool_name="Python" ;;
+        nodejs|node|node.js) tool_name="Node.js" ;;
+        nodejs_latest|"node.js (latest)") tool_name="Node.js (Latest)" ;;
+        typescript|tsc) tool_name="TypeScript" ;;
+        go|golang) tool_name="Go" ;;
+        rust|rustc|cargo) tool_name="Rust" ;;
+        java|openjdk|"java (openjdk)") tool_name="Java (OpenJDK)" ;;
+        gcc|g++|"c/c++ (gcc)") tool_name="C/C++ (GCC)" ;;
+        dotnet|csharp|"c# (.net)") tool_name="C# (.NET)" ;;
+        ruby) tool_name="Ruby" ;;
+        php) tool_name="PHP" ;;
+        lua) tool_name="Lua" ;;
+        r) tool_name="R" ;;
+        zig) tool_name="Zig" ;;
+        dart) tool_name="Dart" ;;
+        kotlin) tool_name="Kotlin" ;;
+        flutter) tool_name="Flutter" ;;
+        bun) tool_name="Bun" ;;
+        deno) tool_name="Deno" ;;
+        electron) tool_name="Electron" ;;
+        nextjs|next.js) tool_name="Next.js" ;;
+        react_native|react-native|"react native") tool_name="React Native" ;;
+        tauri) tool_name="Tauri" ;;
+        burpsuite|"burp suite") tool_name="Burp Suite" ;;
+        theharvester) tool_name="theHarvester" ;;
+        reconng|recon-ng) tool_name="recon-ng" ;;
+        aircrack|aircrack-ng) tool_name="aircrack-ng" ;;
+        proxychains|proxychains4) tool_name="proxychains" ;;
+        netcat|nc|netcat-openbsd) tool_name="netcat-openbsd" ;;
+    esac
 
     gecho ""
     echo -e "${GREEN}═══════════════════════════════════════════════════════════════${NC}"
@@ -1129,6 +1223,69 @@ _explain_tool() {
             gecho "Usage:"
             gecho "  caido                                — launch Caido proxy (web UI on 127.0.0.1:8080)"
             gecho "  Intercept, inspect, and replay HTTP/WebSocket traffic with minimal resource footprint"
+            ;;
+        Flutter)
+            echo -e "${YELLOW}Flutter${NC}"
+            gecho ""
+            gecho "Google's UI toolkit for building natively compiled mobile, web, and desktop apps from a single codebase."
+            gecho ""
+            gecho "Usage:"
+            gecho "  flutter doctor                       — check environment and missing dependencies"
+            gecho "  flutter create myapp                 — create a new Flutter project"
+            gecho "  flutter run                          — run app on connected device or desktop"
+            gecho "  flutter build linux / apk / web      — build release target"
+            ;;
+        Bun)
+            echo -e "${YELLOW}Bun${NC}"
+            gecho ""
+            gecho "All-in-one fast JavaScript/TypeScript runtime, bundler, test runner, and package manager."
+            gecho ""
+            gecho "Usage:"
+            gecho "  bun init                             — initialize a project"
+            gecho "  bun install                          — install npm dependencies"
+            gecho "  bun run index.ts                     — execute JS/TS directly"
+            ;;
+        Deno)
+            echo -e "${YELLOW}Deno${NC}"
+            gecho ""
+            gecho "Secure-by-default runtime for JavaScript and TypeScript with built-in tooling."
+            gecho ""
+            gecho "Usage:"
+            gecho "  deno run main.ts                     — run TypeScript/JavaScript"
+            gecho "  deno test                            — run tests"
+            gecho "  deno fmt / deno lint                 — format and lint code"
+            ;;
+        Electron)
+            echo -e "${YELLOW}Electron${NC}"
+            gecho ""
+            gecho "Framework for building cross-platform desktop apps with JavaScript, HTML, and CSS."
+            ;;
+        "Next.js")
+            echo -e "${YELLOW}Next.js${NC}"
+            gecho ""
+            gecho "React framework for full-stack web applications with SSR, static export, and App Router."
+            gecho ""
+            gecho "Usage:"
+            gecho "  npx create-next-app@latest my-app    — create a new Next.js app"
+            ;;
+        "Node.js (Latest)")
+            echo -e "${YELLOW}Node.js (Latest LTS)${NC}"
+            gecho ""
+            gecho "Latest LTS release of Node.js via NodeSource."
+            ;;
+        "React Native")
+            echo -e "${YELLOW}React Native${NC}"
+            gecho ""
+            gecho "Build native Android and iOS apps using React."
+            ;;
+        Tauri)
+            echo -e "${YELLOW}Tauri${NC}"
+            gecho ""
+            gecho "Lightweight desktop app framework using Rust for the backend and web tech for the UI."
+            gecho ""
+            gecho "Usage:"
+            gecho "  cargo tauri init                     — initialize Tauri in a project"
+            gecho "  cargo tauri dev                      — run in development mode"
             ;;
 
         *)

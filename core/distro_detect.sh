@@ -97,10 +97,18 @@ pkg_install_native() {
         esac
         return 0
     fi
+    local sudo_prefix=()
+    if [ "$EUID" -ne 0 ]; then
+        if [ "${USER_MODE:-false}" = true ] && ! sudo -n true 2>/dev/null; then
+            log_message "ERROR" "Root privileges required to install system packages ($*). Re-run with: sudo ./setup.sh"
+            return 1
+        fi
+        command -v sudo &>/dev/null && sudo_prefix=(sudo)
+    fi
     case $DISTRO in
-        debian) _verbose_cmd "apt install -y -V $*"; apt install -y -V "$@" ;;
-        arch)   _verbose_cmd "pacman -S --noconfirm $*";   pacman -S --noconfirm "$@" ;;
-        fedora) _verbose_cmd "dnf install -y $*";         dnf install -y "$@" ;;
+        debian) _verbose_cmd "apt install -y -V $*"; "${sudo_prefix[@]}" apt install -y -V "$@" ;;
+        arch)   _verbose_cmd "pacman -S --noconfirm $*";   "${sudo_prefix[@]}" pacman -S --noconfirm "$@" ;;
+        fedora) _verbose_cmd "dnf install -y $*";         "${sudo_prefix[@]}" dnf install -y "$@" ;;
     esac
     local ec=$?
     if [ "$ec" -ne 0 ]; then
@@ -118,10 +126,14 @@ pkg_remove() {
         esac
         return 0
     fi
+    local sudo_prefix=()
+    if [ "$EUID" -ne 0 ] && command -v sudo &>/dev/null; then
+        sudo_prefix=(sudo)
+    fi
     case $DISTRO in
-        debian) _verbose_cmd "apt remove -y $*"; apt remove -y "$@" ;;
-        arch)   _verbose_cmd "pacman -R --noconfirm $*";   pacman -R --noconfirm "$@" ;;
-        fedora) _verbose_cmd "dnf remove -y $*";         dnf remove -y "$@" ;;
+        debian) _verbose_cmd "apt remove -y $*"; "${sudo_prefix[@]}" apt remove -y "$@" ;;
+        arch)   _verbose_cmd "pacman -R --noconfirm $*";   "${sudo_prefix[@]}" pacman -R --noconfirm "$@" ;;
+        fedora) _verbose_cmd "dnf remove -y $*";         "${sudo_prefix[@]}" dnf remove -y "$@" ;;
     esac
     local ec=$?
     if [ "$ec" -eq 0 ]; then
@@ -254,12 +266,16 @@ pkg_update_system() {
         esac
         return
     fi
+    local sudo_prefix=()
+    if [ "$EUID" -ne 0 ] && command -v sudo &>/dev/null; then
+        sudo_prefix=(sudo)
+    fi
     log_message "INFO" "Updating package lists and upgrading system..."
     local ec=0
     case $DISTRO in
-        debian) _verbose_cmd "apt update && apt upgrade -y -V"; apt update && apt upgrade -y -V; ec=$? ;;
-        arch)   _verbose_cmd "pacman -Syu --noconfirm";   pacman -Syu --noconfirm; ec=$? ;;
-        fedora) _verbose_cmd "dnf upgrade -y";            dnf upgrade -y; ec=$? ;;
+        debian) _verbose_cmd "apt update && apt upgrade -y -V"; "${sudo_prefix[@]}" apt update && "${sudo_prefix[@]}" apt upgrade -y -V; ec=$? ;;
+        arch)   _verbose_cmd "pacman -Syu --noconfirm";   "${sudo_prefix[@]}" pacman -Syu --noconfirm; ec=$? ;;
+        fedora) _verbose_cmd "dnf upgrade -y";            "${sudo_prefix[@]}" dnf upgrade -y; ec=$? ;;
     esac
     if [ "$ec" -eq 0 ]; then
         log_message "SUCCESS" "System is up to date."

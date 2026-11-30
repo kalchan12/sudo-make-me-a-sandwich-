@@ -8,7 +8,10 @@ through the existing src.core.bash bridge.
 """
 
 from dataclasses import dataclass
+import os
 from pathlib import Path
+import pwd
+import shutil
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 CATALOG_ROOT = PROJECT_ROOT / "catalog"
@@ -95,6 +98,58 @@ def icon_of(node_path: str) -> str:
     return "🧰"
 
 
+TOOL_BIN_ALIASES: dict[str, list[str]] = {
+    "rust": ["rustc", "cargo"],
+    "typescript": ["tsc"],
+    "r": ["R"],
+    "ripgrep": ["rg"],
+    "bat": ["bat", "batcat"],
+    "fd": ["fd", "fdfind"],
+    "netcat": ["nc"],
+    "wireshark": ["tshark", "wireshark"],
+    "aircrack": ["aircrack-ng"],
+    "obs_studio": ["obs"],
+    "telegram": ["telegram-desktop"],
+    "proxychains": ["proxychains4"],
+    "searchsploit": ["searchsploit"],
+    "theharvester": ["theHarvester"],
+    "reconng": ["recon-ng"],
+    "httpie": ["http"],
+    "brave": ["brave-browser"],
+    "chrome": ["google-chrome-stable", "google-chrome"],
+    "chromium": ["chromium", "chromium-browser"],
+    "vivaldi": ["vivaldi-stable", "vivaldi"],
+    "vscode": ["code"],
+    "sublime": ["subl"],
+    "neovim": ["nvim"],
+    "nushell": ["nu"],
+    "nodejs": ["node"],
+    "nodejs_latest": ["node"],
+    "python": ["python3"],
+    "gcc": ["gcc"],
+    "java": ["java"],
+    "dotnet": ["dotnet"],
+    "tauri": ["cargo-tauri"],
+    "antigravity": ["agy", "antigravity"],
+    "proton_pass": ["proton-pass", "protonpass"],
+    "proton_vpn": ["protonvpn-app", "protonvpn", "proton-vpn-gnome-desktop"],
+    "httpx": ["httpx", "httpx-toolkit"],
+    "ghidra": ["ghidra", "ghidraRun"],
+    "caido": ["caido", "caido-cli"],
+    "lua": ["lua", "lua5.4"],
+}
+
+
+def _target_home() -> Path:
+    sudo_user = os.environ.get("SUDO_USER")
+    if sudo_user and sudo_user != "root":
+        try:
+            return Path(pwd.getpwnam(sudo_user).pw_dir)
+        except KeyError:
+            pass
+    return Path.home()
+
+
 @dataclass
 class Tool:
     id: str
@@ -108,13 +163,53 @@ class Tool:
 
     @property
     def bin_names(self) -> list[str]:
-        bins = []
-        if self.pkg:
+        bins = list(TOOL_BIN_ALIASES.get(self.id, []))
+        if self.pkg and self.pkg not in bins:
             bins.append(self.pkg)
         id_bin = self.id.replace("_", "-")
         if id_bin not in bins:
             bins.append(id_bin)
         return bins
+
+
+def is_tool_installed(tool: Tool) -> bool:
+    """Check whether a tool is installed via PATH or standard user/system locations."""
+    home = _target_home()
+    extra_bin_dirs = [
+        home / ".local" / "bin",
+        home / ".cargo" / "bin",
+        home / "flutter" / "bin",
+        home / ".local" / "go" / "bin",
+        home / ".bun" / "bin",
+        home / ".deno" / "bin",
+        home / ".local" / "zig",
+        Path("/snap/bin"),
+    ]
+    for b in tool.bin_names:
+        if shutil.which(b):
+            return True
+        for d in extra_bin_dirs:
+            if (d / b).is_file() and os.access(d / b, os.X_OK):
+                return True
+
+    custom_paths = {
+        "firefox_dev": ["/opt/firefox-developer/firefox"],
+        "jetbrains_toolbox": ["/opt/jetbrains-toolbox/jetbrains-toolbox"],
+        "zcode": ["/opt/zcode"],
+        "antigravity": [str(home / ".local" / "bin" / "agy")],
+        "kiro": ["/opt/kiro"],
+        "ghidra": ["/opt/ghidra/ghidraRun"],
+        "caido": ["/opt/caido/caido"],
+        "flutter": [str(home / "flutter" / "bin" / "flutter"), "/opt/flutter/bin/flutter"],
+    }
+    for p in custom_paths.get(tool.id, []):
+        if Path(p).exists():
+            return True
+
+    if tool.id == "nextjs":
+        return shutil.which("npx") is not None
+
+    return False
 
 
 def _parse_tool(sh_file: Path) -> Tool | None:
@@ -219,14 +314,18 @@ def preset_tools(name: str) -> list[Tool]:
     if not file.exists():
         return []
     content = file.read_text(encoding="utf-8", errors="ignore")
-    tools = []
+    tools: list[Tool] = []
+    seen: set[str] = set()
     for line in content.splitlines():
         line = line.strip()
         if not line or line.startswith("#"):
             continue
+        if line == "ALL":
+            return all_tools()
         t = tool_by_id(line)
-        if t is not None:
+        if t is not None and t.id not in seen:
             tools.append(t)
+            seen.add(t.id)
     return tools
 
 

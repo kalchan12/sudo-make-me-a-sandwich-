@@ -37,7 +37,7 @@ install_antigravity() {
     if [ -f "$HOME/.local/bin/agy" ]; then
         if [ -w "/usr/local/bin" ]; then
             ln -sf "$HOME/.local/bin/agy" /usr/local/bin/agy 2>/dev/null || true
-        elif command -v sudo &>/dev/null; then
+        elif [ "${USER_MODE:-false}" != true ] && sudo -n true 2>/dev/null; then
             sudo ln -sf "$HOME/.local/bin/agy" /usr/local/bin/agy 2>/dev/null || true
         fi
     fi

@@ -13,6 +13,11 @@ install_obsidian() {
     fi
     confirm_install "Obsidian" "obsidian" || return
 
+    if [ "${DRY_RUN:-false}" = true ]; then
+        echo -e "${YELLOW}[DRY-RUN]${NC} Install Obsidian (apt, Flatpak md.obsidian.Obsidian, or latest GitHub .deb)"
+        return 0
+    fi
+
     case $DISTRO in
         debian)
             if apt-cache show obsidian &> /dev/null; then

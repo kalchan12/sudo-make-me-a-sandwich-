@@ -67,12 +67,27 @@ def cmd_persona() -> None:
 
 
 def cmd_explain(name: str) -> int:
+    from src.core import catalog
     from src.core.bash import setup as bash_setup, call
 
     bash_setup(SCRIPT_DIR)
     code, out, err = call("_explain_tool", name)
-    if out.strip():
+    if out.strip() and "No explanation available" not in out:
         print(out)
+    else:
+        key = name.strip().lower()
+        match = next(
+            (t for t in catalog.all_tools() if t.id == key or t.name.lower() == key),
+            None,
+        )
+        if match is not None:
+            print(f"\n{match.name} ({match.id})")
+            print(f"  Category: {catalog.title_of(match.path)}")
+            print(f"  Description: {match.desc}")
+            print(f"  Method: {match.method}  |  Package: {match.pkg or 'N/A'}")
+            print(f"  Installer: {match.fn}\n")
+        elif out.strip():
+            print(out)
     if err.strip():
         print(err, file=sys.stderr)
     return code
@@ -119,13 +134,17 @@ def cmd_menu(category: str = "main") -> None:
 
 def cmd_interactive(show_splash: bool = True) -> None:
     """Full interactive TUI: banner → persona → main menu → catalog browser → install"""
-    import shutil
-
     from src.core import bash as bash_module
     from src.core import catalog
-    from src.core.bash import call as bash_call
+    from src.core.bash import call as bash_call, call_streaming
     from src.core.logging import log_message
+    from src.tui.confirm import confirm_install
     from src.tui.render import show_main_menu, render_menu
+
+    dry_run = os.environ.get("DRY_RUN") == "true"
+    verbose = os.environ.get("VERBOSE_MODE") == "true"
+    user_mode = os.environ.get("USER_MODE") == "true"
+    logging.setup(verbose=verbose, dry_run=dry_run)
 
     bash_module.setup(SCRIPT_DIR)
     from src.core import distro
@@ -138,20 +157,39 @@ def cmd_interactive(show_splash: bool = True) -> None:
         )
         cmd_persona()
 
-    def run_tool(t) -> None:
+    if os.geteuid() != 0 and not dry_run and not user_mode:
+        log_message("WARN", "Running without root privileges; system apt installs require sudo (user-space tools still work).")
+
+    def run_tool(t, ask_confirm: bool = True) -> None:
+        if ask_confirm and not confirm_install(t.name, t.pkg, t.desc):
+            log_message("INFO", f"Skipped: {t.name}")
+            return
         log_message("INFO", f"Installing {t.name}...")
-        code, out, err = bash_call(t.fn)
+        prev_yes = os.environ.get("YES_MODE")
+        os.environ["YES_MODE"] = "true"
+        try:
+            code = call_streaming(t.fn)
+        finally:
+            if prev_yes is None:
+                os.environ.pop("YES_MODE", None)
+            else:
+                os.environ["YES_MODE"] = prev_yes
         if code == 0:
-            log_message("SUCCESS", f"{t.name} installed.")
+            log_message("SUCCESS", f"{t.name} finished.")
         else:
             log_message("ERROR", f"{t.name} install failed (exit {code}).")
-            if err:
-                log_message("ERROR", err)
 
     def install_tools(tools, title: str) -> None:
+        if not tools:
+            log_message("WARN", f"No tools found in {title}.")
+            return
+        preview = ", ".join(t.name for t in tools[:8]) + ("..." if len(tools) > 8 else "")
+        if not confirm_install(f"{title} ({len(tools)} tools)", "", preview):
+            log_message("INFO", f"Skipped batch install: {title}")
+            return
         log_message("INFO", f"--- Installing All {title} ---")
         for t in tools:
-            run_tool(t)
+            run_tool(t, ask_confirm=False)
 
     def check_tools(tools, title: str) -> None:
         from rich.console import Console
@@ -159,7 +197,7 @@ def cmd_interactive(show_splash: bool = True) -> None:
         log_message("INFO", f"--- Checking {title} Installations ---")
         console = Console(highlight=False)
         for t in tools:
-            if any(shutil.which(b) for b in t.bin_names):
+            if catalog.is_tool_installed(t):
                 console.print(f"[bold green][✔] {t.name} is installed.[/]")
             else:
                 console.print(f"[red][✘] {t.name} is NOT installed.[/]")
@@ -227,8 +265,27 @@ def cmd_interactive(show_splash: bool = True) -> None:
         while True:
             sub_choice = render_menu([(n, "") for n in names], "Presets & Profiles")
             back = str(len(entries) + 3)
+            check = str(len(entries) + 2)
+            all_choice = str(len(entries) + 1)
             if sub_choice == back or sub_choice.lower() in ("back", "b"):
                 return
+            if sub_choice == check or sub_choice.lower() in ("check", "c"):
+                for n in names:
+                    check_tools(catalog.preset_tools(n), f"Preset: {n}")
+                continue
+            if sub_choice == all_choice or sub_choice.lower() in ("all", "a"):
+                install_tools(catalog.all_tools(), "All Presets")
+                continue
+            if sub_choice.startswith("e"):
+                try:
+                    idx = int(sub_choice[1:]) - 1
+                    if 0 <= idx < len(entries):
+                        n = entries[idx][0]
+                        ptools = catalog.preset_tools(n)
+                        print(f"\nPreset '{n}' ({len(ptools)} tools): " + ", ".join(t.id for t in ptools) + "\n")
+                except ValueError:
+                    pass
+                continue
             try:
                 idx = int(sub_choice) - 1
             except ValueError:
@@ -238,7 +295,7 @@ def cmd_interactive(show_splash: bool = True) -> None:
             name = entries[idx][0]
             tools = catalog.preset_tools(name)
             log_message("INFO", f"--- Applying profile '{name}' ({len(tools)} tools) ---")
-            install_tools(tools, name)
+            install_tools(tools, f"profile '{name}'")
 
     while True:
         choice = show_main_menu()
@@ -257,7 +314,7 @@ def cmd_interactive(show_splash: bool = True) -> None:
 
         if choice in ("14", "update"):
             log_message("INFO", "--- Updating System ---")
-            bash_call("pkg_update_system")
+            call_streaming("pkg_update_system")
             continue
 
         if choice in ("12", "full", "all"):

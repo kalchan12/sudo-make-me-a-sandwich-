@@ -13,6 +13,11 @@ install_wps() {
     fi
     confirm_install "WPS Office" "" || return
 
+    if [ "${DRY_RUN:-false}" = true ]; then
+        echo -e "${YELLOW}[DRY-RUN]${NC} flatpak install -y flathub com.wps.Office"
+        return 0
+    fi
+
     case $DISTRO in
         debian)
             if command -v flatpak &> /dev/null; then

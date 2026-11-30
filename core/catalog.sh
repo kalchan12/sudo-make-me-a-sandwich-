@@ -120,14 +120,34 @@ catalog_tools() {
     return 0
 }
 
+catalog_source_all() {
+    local f
+    while IFS= read -r -d '' f; do
+        # shellcheck source=/dev/null
+        source "$f"
+    done < <(find "$CATALOG_ROOT" -type f -name '*.sh' -print0 | sort -z)
+    return 0
+}
+
 catalog_install_one() {
     _catalog_ensure
     local id="$1"
-    local entry e_id e_fn
+    local id_lower id_norm
+    id_lower=$(echo "$id" | tr '[:upper:]' '[:lower:]')
+    id_norm="${id_lower//-/_}"
+    local entry e_path e_id e_name e_desc e_method e_tags e_fn e_pkg e_name_lower
     for entry in "${CATALOG_ORDERED[@]}"; do
         # shellcheck disable=SC2034  # only a subset of catalog fields is used here
-        IFS='|' read -r e_id e_name e_desc e_method e_tags e_fn e_pkg <<< "${entry#*|}"
-        if [ "$e_id" = "$id" ]; then
+        IFS='|' read -r e_path e_id e_name e_desc e_method e_tags e_fn e_pkg <<< "$entry"
+        e_name_lower=$(echo "$e_name" | tr '[:upper:]' '[:lower:]')
+        if [ "$e_id" = "$id_lower" ] || [ "$e_id" = "$id_norm" ] || [ "$e_name_lower" = "$id_lower" ]; then
+            if ! declare -F "$e_fn" > /dev/null 2>&1; then
+                local mod_file="$CATALOG_ROOT/$e_path/$e_id.sh"
+                if [ -f "$mod_file" ]; then
+                    # shellcheck source=/dev/null
+                    source "$mod_file"
+                fi
+            fi
             eval "$e_fn"
             return $?
         fi

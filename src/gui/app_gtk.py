@@ -15,6 +15,7 @@ from src.gui.data import (
     CATEGORIES,
     ToolInfo,
     get_all_tools,
+    get_presets,
     get_tools_by_category,
     get_status_map,
     get_system_profile,
@@ -309,6 +310,20 @@ class SandwichApp(Gtk.Window):
         btn_update.connect("clicked", lambda _: self._run_update_system())
         preset_box.pack_start(btn_update, False, False, 0)
 
+        presets = get_presets()
+        if presets:
+            p_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
+            self.preset_combo = Gtk.ComboBoxText()
+            for p_name in presets:
+                self.preset_combo.append(p_name, p_name)
+            self.preset_combo.set_active(0)
+            btn_run_preset = Gtk.Button(label="Run Preset")
+            btn_run_preset.set_tooltip_text("Install all tools from the selected preset")
+            btn_run_preset.connect("clicked", lambda _: self._run_selected_preset())
+            p_row.pack_start(self.preset_combo, True, True, 0)
+            p_row.pack_end(btn_run_preset, False, False, 0)
+            preset_box.pack_start(p_row, False, False, 0)
+
         box.pack_end(preset_box, False, False, 0)
         return box
 
@@ -576,7 +591,7 @@ class SandwichApp(Gtk.Window):
         for tool in tools:
             is_inst = self.status_map.get(tool.name, False)
             status_text = "✔ Installed" if is_inst else "✘ Not Installed"
-            is_sel = tool.name in self.selected_tools
+            is_sel = tool.id in self.selected_tools
             details = tool.pkg_name if tool.pkg_name else (", ".join(tool.bin_names) if tool.bin_names else tool.category_title)
             self.tools_store.append([is_sel, status_text, tool.name, details, tool])
 
@@ -614,9 +629,9 @@ class SandwichApp(Gtk.Window):
         self.tools_store.set_value(it, 0, new_val)
 
         if new_val:
-            self.selected_tools.add(tool.name)
+            self.selected_tools.add(tool.id)
         else:
-            self.selected_tools.discard(tool.name)
+            self.selected_tools.discard(tool.id)
 
         self._update_selection_counts()
 
@@ -626,9 +641,9 @@ class SandwichApp(Gtk.Window):
             tool = self.tools_store.get_value(it, 4)
             self.tools_store.set_value(it, 0, select)
             if select:
-                self.selected_tools.add(tool.name)
+                self.selected_tools.add(tool.id)
             else:
-                self.selected_tools.discard(tool.name)
+                self.selected_tools.discard(tool.id)
             it = self.tools_store.iter_next(it)
         self._update_selection_counts()
 
@@ -679,7 +694,7 @@ class SandwichApp(Gtk.Window):
     def _on_install_single_clicked(self, _):
         if not self.current_inspected_tool:
             return
-        self._start_execution(["--install", self.current_inspected_tool.name])
+        self._start_execution(["--install", self.current_inspected_tool.id])
 
     # --- Execution & Console Helpers ---
 
@@ -828,6 +843,12 @@ class SandwichApp(Gtk.Window):
 
     def _run_update_system(self):
         self._start_execution(["-u"])
+
+    def _run_selected_preset(self):
+        preset = self.preset_combo.get_active_id() if hasattr(self, "preset_combo") else None
+        if not preset:
+            return
+        self._start_execution(["--profile", preset])
 
     def _on_show_profile(self, _):
         profile = get_system_profile()

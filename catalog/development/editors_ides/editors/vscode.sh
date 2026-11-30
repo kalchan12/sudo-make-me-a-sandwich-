@@ -13,6 +13,11 @@ install_vscode() {
     fi
     confirm_install "VS Code" "" "Download from code.visualstudio.com" || return
 
+    if [ "${DRY_RUN:-false}" = true ]; then
+        echo -e "${YELLOW}[DRY-RUN]${NC} Download and install VS Code package"
+        return 0
+    fi
+
     case $DISTRO in
         debian)
             _verbose_cmd "wget -O /tmp/code.deb https://code.visualstudio.com/sha/download?build=stable&os=linux-deb-x64"

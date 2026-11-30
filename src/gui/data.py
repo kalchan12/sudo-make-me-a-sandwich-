@@ -348,6 +348,7 @@ EXTRA_TOOL_DESCRIPTIONS: dict[str, tuple[str, list[str]]] = {
 
 @dataclass
 class ToolInfo:
+    id: str
     name: str
     category_id: str
     category_title: str
@@ -443,6 +444,7 @@ def get_all_tools() -> list[ToolInfo]:
             tips = [f"Install via {t.fn}"]
 
         tool = ToolInfo(
+            id=t.id,
             name=display_name,
             category_id=cat_id,
             category_title=cat_title,
@@ -459,6 +461,11 @@ def get_all_tools() -> list[ToolInfo]:
     return tools
 
 
+def get_presets() -> list[str]:
+    """Return available preset names from presets/*.list."""
+    return catalog_loader.presets()
+
+
 def get_tools_by_category(category_id: str) -> list[ToolInfo]:
     """Return tools belonging to a category or all tools if category_id == 'all'."""
     all_tools = get_all_tools()
@@ -469,24 +476,12 @@ def get_tools_by_category(category_id: str) -> list[ToolInfo]:
 
 def check_tool_installed(tool: ToolInfo) -> bool:
     """Fast check whether a tool is installed on the system."""
+    cat_tool = catalog_loader.tool_by_id(tool.id)
+    if cat_tool is not None and catalog_loader.is_tool_installed(cat_tool):
+        return True
+
     for b in tool.bin_names:
         if shutil.which(b):
-            return True
-
-    # Known absolute / custom paths
-    custom_paths = {
-        "Firefox Developer Edition": "/opt/firefox-developer/firefox",
-        "JetBrains Toolbox": "/opt/jetbrains-toolbox/jetbrains-toolbox",
-        "ZCode": "/opt/zcode",
-        "Antigravity CLI": str(Path.home() / ".local/bin/agy"),
-        "Antigravity": str(Path.home() / ".local/bin/agy"),
-        "Kiro": "/opt/kiro",
-        "ghidra": "/opt/ghidra/ghidraRun",
-        "caido": "/opt/caido/caido",
-    }
-    if tool.name in custom_paths:
-        p = Path(custom_paths[tool.name])
-        if p.exists():
             return True
 
     return False
@@ -671,11 +666,11 @@ def set_kitty_theme(theme_id: str) -> tuple[bool, str]:
         os.symlink(f"{theme_id}.conf", active_symlink)
         # Hot-reload running kitty instances
         import subprocess
-        subprocess.run(["pkill", "-SIGUSR1", "kitty"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        subprocess.run(["killall", "-SIGUSR1", "kitty"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        subprocess.run(["kitty", "@", "set-colors", "--all", "--configured", str(target_conf)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.run(["pkill", "-SIGUSR1", "kitty"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=2)
+        subprocess.run(["killall", "-SIGUSR1", "kitty"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=2)
+        subprocess.run(["kitty", "@", "set-colors", "--all", "--configured", str(target_conf)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=2)
         if target_script.exists():
-            subprocess.run([str(target_script), theme_id], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            subprocess.run([str(target_script), theme_id], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=2)
         return True, f"Successfully activated theme '{theme_id}'!"
     except Exception as e:
         return False, str(e)

@@ -4,6 +4,12 @@
 
 # --- PATH & ENVIRONMENT ---
 export PATH="$HOME/.local/bin:$HOME/.opencode/bin:$PATH"
+[ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
+[ -d "$HOME/flutter/bin" ] && export PATH="$HOME/flutter/bin:$PATH"
+[ -d "$HOME/.local/go/bin" ] && export PATH="$HOME/.local/go/bin:$HOME/go/bin:$PATH"
+[ -d "$HOME/.bun/bin" ] && export PATH="$HOME/.bun/bin:$PATH"
+[ -d "$HOME/.deno/bin" ] && export PATH="$HOME/.deno/bin:$PATH"
+[ -d "$HOME/.local/zig" ] && export PATH="$HOME/.local/zig:$PATH"
 
 # Path to your Oh My Zsh installation.
 export ZSH="$HOME/.oh-my-zsh"

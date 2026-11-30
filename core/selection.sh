@@ -92,7 +92,18 @@ _show_selection_menu() {
 
         local already=false
         case $call in
-            install_single_terminal*) pkg_is_installed "$pkg" &>/dev/null && already=true ;;
+            install_kitty) command -v kitty &>/dev/null && already=true ;;
+            install_alacritty) command -v alacritty &>/dev/null && already=true ;;
+            install_tilix) command -v tilix &>/dev/null && already=true ;;
+            install_gnome_terminal) command -v gnome-terminal &>/dev/null && already=true ;;
+            install_flutter) (command -v flutter &>/dev/null || [ -x "$HOME/flutter/bin/flutter" ] || [ -x "/opt/flutter/bin/flutter" ]) && already=true ;;
+            install_bun) (command -v bun &>/dev/null || [ -x "$HOME/.bun/bin/bun" ]) && already=true ;;
+            install_deno) (command -v deno &>/dev/null || [ -x "$HOME/.deno/bin/deno" ]) && already=true ;;
+            install_electron) command -v electron &>/dev/null && already=true ;;
+            install_nextjs) command -v npx &>/dev/null && already=true ;;
+            install_nodejs_latest) command -v node &>/dev/null && already=true ;;
+            install_react_native) command -v react-native &>/dev/null && already=true ;;
+            install_tauri) (command -v cargo-tauri &>/dev/null || [ -x "$HOME/.cargo/bin/cargo-tauri" ]) && already=true ;;
             install_brave) command -v brave-browser &>/dev/null && already=true ;;
             install_chrome) command -v google-chrome-stable &>/dev/null && already=true ;;
             install_firefox) command -v firefox &>/dev/null && already=true ;;
@@ -153,7 +164,7 @@ _show_selection_menu() {
             install_nodejs) command -v node &>/dev/null && already=true ;;
             install_typescript) command -v tsc &>/dev/null && already=true ;;
             install_go) command -v go &>/dev/null && already=true ;;
-            install_rust) command -v rustc &>/dev/null && already=true ;;
+            install_rust) (command -v rustc &>/dev/null || [ -x "$HOME/.cargo/bin/rustc" ]) && already=true ;;
             install_java) command -v java &>/dev/null && already=true ;;
             install_gcc) command -v gcc &>/dev/null && already=true ;;
             install_dotnet) command -v dotnet &>/dev/null && already=true ;;

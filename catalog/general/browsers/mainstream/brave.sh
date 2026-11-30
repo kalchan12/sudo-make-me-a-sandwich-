@@ -14,6 +14,11 @@ install_brave() {
 
     confirm_install "Brave" "brave-browser" || return
 
+    if [ "${DRY_RUN:-false}" = true ]; then
+        echo -e "${YELLOW}[DRY-RUN]${NC} Add Brave apt/rpm repository and install brave-browser"
+        return 0
+    fi
+
     case $DISTRO in
         debian)
             add_keyring "https://brave-browser-apt-release.s3.brave.com/brave-browser-archive-keyring.gpg" \

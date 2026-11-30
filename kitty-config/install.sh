@@ -10,6 +10,23 @@
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+KITTY_THEME="${KITTY_THEME:-cyberpunk-neon}"
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --theme)
+            KITTY_THEME="$2"
+            shift 2
+            ;;
+        --theme=*)
+            KITTY_THEME="${1#*=}"
+            shift
+            ;;
+        *)
+            shift
+            ;;
+    esac
+done
+
 GREEN='\033[0;32m'
 CYAN='\033[0;36m'
 YELLOW='\033[1;33m'
@@ -60,6 +77,10 @@ install_dependencies() {
         echo -e "${YELLOW}[DRY-RUN] Would install required packages (zsh, kitty, git, curl, fonts).${NC}"
         return 0
     fi
+    if [ "$EUID" -ne 0 ] && [ "${USER_MODE:-false}" = "true" ] && ! sudo -n true 2>/dev/null; then
+        echo -e "${YELLOW}[!] Skipping system package install in user mode (missing packages can be installed via: sudo apt install -y zsh fonts-firacode fonts-hack-ttf).${NC}"
+        return 0
+    fi
     echo -e "${CYAN}[*] Checking required dependencies (zsh, kitty, git, curl, fonts)...${NC}"
     case "$PKG" in
         apt)
@@ -89,9 +110,14 @@ install_dependencies() {
 
 install_dependencies
 
+if [ "${DRY_RUN:-false}" = "true" ]; then
+    echo -e "${YELLOW}[DRY-RUN]${NC} Would install Oh My Zsh, plugins, Kitty config, theme '${KITTY_THEME}', kitty-theme script, and ~/.zshrc to $TARGET_HOME"
+    exit 0
+fi
+
 # Set default shell to zsh if not already
 USER_SHELL=$(getent passwd "$TARGET_USER" 2>/dev/null | cut -d: -f7)
-if [ "$(basename "$USER_SHELL")" != "zsh" ]; then
+if [ "$(basename "$USER_SHELL")" != "zsh" ] && command -v zsh &>/dev/null; then
     if [ "$EUID" -eq 0 ]; then
         echo -e "${CYAN}[*] Setting default shell to zsh for $TARGET_USER...${NC}"
         chsh -s "$(command -v zsh)" "$TARGET_USER" 2>/dev/null || true
@@ -131,7 +157,7 @@ mkdir -p "$TARGET_HOME/.config/kitty/themes"
 cp "$SCRIPT_DIR/kitty.conf" "$TARGET_HOME/.config/kitty/kitty.conf"
 cp -r "$SCRIPT_DIR/themes/"* "$TARGET_HOME/.config/kitty/themes/"
 if [ ! -L "$TARGET_HOME/.config/kitty/themes/active-theme.conf" ]; then
-    (cd "$TARGET_HOME/.config/kitty/themes" && ln -sfn cyberpunk-neon.conf active-theme.conf)
+    (cd "$TARGET_HOME/.config/kitty/themes" && ln -sfn "${KITTY_THEME}.conf" active-theme.conf)
 fi
 
 # Deploy kitty-theme switcher script

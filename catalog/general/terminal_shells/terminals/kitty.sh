@@ -16,8 +16,8 @@ install_kitty() {
     fi
 
     local script_root
-    script_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+    script_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
     if [ -f "$script_root/kitty-config/install.sh" ]; then
-        bash "$script_root/kitty-config/install.sh"
+        DRY_RUN="${DRY_RUN:-false}" bash "$script_root/kitty-config/install.sh"
     fi
 }

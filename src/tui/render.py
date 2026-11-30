@@ -46,8 +46,12 @@ def show_main_menu() -> str:
     console.print()
     console.print("[magenta]Enter a number to install, or e<N> for details (e.g., e1)[/]")
 
-    choice = Prompt.ask("[magenta]Select option[/]", default="")
-    return choice.strip()
+    try:
+        choice = Prompt.ask("[magenta]Select option[/]", default="")
+        return choice.strip()
+    except (EOFError, KeyboardInterrupt):
+        print()
+        return "15"
 
 
 def render_menu(
@@ -80,5 +84,9 @@ def render_menu(
     console.print()
     console.print(f"[magenta]Enter a number to install, or e<N> for details (e.g., e1)[/]")
 
-    choice = Prompt.ask("[magenta]Select option[/]", default="")
-    return choice.strip()
+    try:
+        choice = Prompt.ask("[magenta]Select option[/]", default="")
+        return choice.strip()
+    except (EOFError, KeyboardInterrupt):
+        print()
+        return "b"

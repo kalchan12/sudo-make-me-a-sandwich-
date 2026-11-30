@@ -479,9 +479,9 @@ class TkSandwichApp:
         for tool in tools:
             is_inst = self.status_map.get(tool.name, False)
             status_text = "✔ Installed" if is_inst else "✘ Missing"
-            chk = "[✔]" if tool.name in self.selected_tools else "[  ]"
+            chk = "[✔]" if tool.id in self.selected_tools else "[  ]"
             pkg = tool.pkg_name or (", ".join(tool.bin_names) if tool.bin_names else tool.category_title)
-            self.tree.insert("", tk.END, iid=tool.name, values=(chk, status_text, tool.name, pkg))
+            self.tree.insert("", tk.END, iid=tool.id, values=(chk, status_text, tool.name, pkg))
 
         self._update_counts()
 
@@ -491,12 +491,12 @@ class TkSandwichApp:
             col = self.tree.identify_column(event.x)
             item = self.tree.identify_row(event.y)
             if col == "#1" and item:
-                tool_name = item
-                if tool_name in self.selected_tools:
-                    self.selected_tools.discard(tool_name)
+                tool_id = item
+                if tool_id in self.selected_tools:
+                    self.selected_tools.discard(tool_id)
                     self.tree.set(item, "check", "[  ]")
                 else:
-                    self.selected_tools.add(tool_name)
+                    self.selected_tools.add(tool_id)
                     self.tree.set(item, "check", "[✔]")
                 self._update_counts()
 
@@ -504,8 +504,8 @@ class TkSandwichApp:
         sel = self.tree.selection()
         if not sel:
             return
-        tool_name = sel[0]
-        tool = next((t for t in self.all_tools if t.name == tool_name), None)
+        tool_id = sel[0]
+        tool = next((t for t in self.all_tools if t.id == tool_id), None)
         if tool:
             self._inspect(tool)
 
@@ -609,7 +609,7 @@ class TkSandwichApp:
     def _run_install_one(self):
         if not self.active_tool:
             return
-        self._start_exec(["--install", self.active_tool.name])
+        self._start_exec(["--install", self.active_tool.id])
 
     def _run_full(self):
         if messagebox.askokcancel("Full Installation", "Install all tools across all categories?"):
@@ -631,6 +631,7 @@ class TkSandwichApp:
             f"CPU: {prof.get('cpu')}\n"
             f"RAM: {prof.get('ram')}"
         )
+        messagebox.showinfo("System Profile", msg)
     def _show_kitty_themes(self):
         all_themes = get_kitty_themes()
         active_theme = get_active_kitty_theme()

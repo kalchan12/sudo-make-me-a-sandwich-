@@ -13,6 +13,11 @@ install_sublime() {
     fi
     confirm_install "Sublime Text" "" "Download from sublimetext.com" || return
 
+    if [ "${DRY_RUN:-false}" = true ]; then
+        echo -e "${YELLOW}[DRY-RUN]${NC} Add Sublime Text repository and install sublime-text"
+        return 0
+    fi
+
     case $DISTRO in
         debian)
             _verbose_cmd "wget -qO - https://download.sublimetext.com/sublimehq-pub.gpg | gpg --dearmor -o /usr/share/keyrings/sublimetext.gpg"
